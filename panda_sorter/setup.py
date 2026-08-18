@@ -17,5 +17,6 @@ setup(
     description='Panda arm cube sorter with MoveIt 2 for pick-and-sort operations',
     license='Apache-2.0',
     entry_points={'console_scripts': [
+        'sorter_node = panda_sorter.sorter_node:main',
     ]},
 )
