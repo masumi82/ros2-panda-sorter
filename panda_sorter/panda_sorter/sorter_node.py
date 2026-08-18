@@ -12,6 +12,9 @@ from panda_sorter.sequencer import SortReport, cube_actions
 
 CUBE_SIZE = 0.05
 GRIPPER_WAIT_TIMEOUT_S = 15.0
+# 目標位置への収束判定の許容誤差[rad]。GripperInterface自身が使う
+# open/closed判定の許容誤差(open-closed差の10% = 0.004)を踏襲。
+GRIPPER_POSITION_TOLERANCE = 0.004
 
 # 注: バックグラウンドの MultiThreadedExecutor は使わない。
 # pymoveit2 の MoveIt2.wait_until_executed() は内部で無条件に
@@ -66,6 +69,30 @@ class SorterNode(Node):
             rclpy.spin_once(self, timeout_sec=0.2)
         return True
 
+    def gripper_reached(self, target_positions, tol=GRIPPER_POSITION_TOLERANCE):
+        """/joint_states の実測値が目標(開/閉)位置に収束したかを判定する。
+
+        GripperInterface.is_open/is_closed は使わない: is_closed は
+        `not is_open` の実装で、指が「開位置から外れた瞬間」に真になり、
+        閉じ動作の完了(目標位置への到達)を意味しない。close直後に
+        attach_collision_objectへ進むと、実際には把持完了前に
+        アタッチしてしまう恐れがあった(レビュー指摘2)。
+        ここでは実際のjoint_states(panda_finger_joint1/2)の値を
+        目標(OPEN_GRIPPER/CLOSED_GRIPPER)と比較し、両指とも許容誤差内に
+        収まるまで待つことで、閉じ切り(または開き切り)を確実に待つ。
+        """
+        js = self.gripper.joint_state
+        if js is None:
+            return False
+        try:
+            indices = [js.name.index(n) for n in self.gripper.joint_names]
+        except ValueError:
+            return False
+        return all(
+            abs(js.position[i] - target) <= tol
+            for i, target in zip(indices, target_positions)
+        )
+
     def build_scene(self):
         t = self.scene['table']
         self.moveit2.add_collision_box('table', size=t['size'],
@@ -85,17 +112,26 @@ class SorterNode(Node):
             self.get_logger().info(f'action: {act.kind} cube={act.cube}')
             if act.kind == 'open':
                 self.gripper.open()
-                self.wait_gripper(lambda: self.gripper.is_open)
+                if not self.wait_gripper(
+                        lambda: self.gripper_reached(panda_config.OPEN_GRIPPER)):
+                    self.get_logger().warn(f'gripper open timed out at {act.cube}')
+                    return False
             elif act.kind == 'close_attach':
                 self.gripper.close()
-                self.wait_gripper(lambda: self.gripper.is_closed)
+                if not self.wait_gripper(
+                        lambda: self.gripper_reached(panda_config.CLOSED_GRIPPER)):
+                    self.get_logger().warn(f'gripper close timed out at {act.cube}')
+                    return False
                 self.moveit2.attach_collision_object(
                     act.cube, touch_links=panda_config.TOUCH_LINKS, weight=0.0)
                 self.spin_briefly(0.5)
             elif act.kind == 'detach_open':
                 self.moveit2.detach_collision_object(act.cube)
                 self.gripper.open()
-                self.wait_gripper(lambda: self.gripper.is_open)
+                if not self.wait_gripper(
+                        lambda: self.gripper_reached(panda_config.OPEN_GRIPPER)):
+                    self.get_logger().warn(f'gripper open timed out at {act.cube}')
+                    return False
                 self.spin_briefly(0.5)
             else:  # move
                 ok = self.do_move(act.target) or self.do_move(act.target)  # リトライ1回
