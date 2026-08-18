@@ -10,15 +10,20 @@ source ~/ros2_ws/install/setup.bash
 ```
 
 **`ROS_DOMAIN_ID=42` は必須。** デフォルトの domain 0 のままだと、
-`fastdds_wsl.xml` が initial peer として設定しているラズパイ(192.168.40.229、
-ros2-auto-mapper プロジェクトのモバイルロボット)が同一ドメイン上に
-`/robot_description` トピックを流し込み、`controller_manager` が
-「本来の(ros2_control タグ入りの)Panda 用 URDF」ではなく先に届いた
-ラズパイ側の URDF(caster/imu/base_scan などのフレームを持つ、
-ros2_control タグなし)を掴んでしまう。結果として
+同一マシン上で既に稼働していた別セッションの
+`ros2 launch turtlebot3_gazebo robot_state_publisher.launch.py`
+(PID 354452/354458、11:50頃から常駐)が同じ domain 0 に latched な
+`/robot_description`(caster_back_*/imu_link/base_scan/camera_rgb_* などの
+TurtleBot3系フレームを持つ、ros2_control タグなし)を publish しており、
+`controller_manager` がこちらを先に掴んでしまう(その後届く本来のPanda用
+URDFは "already loaded... Ignoring" で無視される)。結果として
 `controller_manager: ... no ros2_control tag` エラーが出て、
 `joint_state_broadcaster` 等の spawner が `/controller_manager/list_controllers`
-に永久に接続できず demo が固まる。domain を分離することで解消した。
+に永久に接続できず demo が固まる。ローカルの TurtleBot3 セッションが最有力の
+原因(URDFフレーム名・latched publisher が一致することを確認済み)。
+`fastdds_wsl.xml` が initial peer として設定しているラズパイ(192.168.40.229、
+ros2-auto-mapper のモバイルロボット)も同種のURDFを配信している場合は
+追加要因になり得るが未検証。domain を分離することでどちらの経路でも解消する。
 このエクスポートを忘れると、後続タスクは「demo が死んでいる」ように見えるので注意。
 
 ## Step 1: apt install(実施済み)
