@@ -39,3 +39,8 @@ GRIPPER_ACTION_NAME: str = "panda_hand_controller/gripper_cmd"
 
 # アタッチ時にグリッパーとの自己衝突を許可するリンク(URDF上のハンド/指)。
 TOUCH_LINKS: List[str] = ["panda_hand", "panda_leftfinger", "panda_rightfinger"]
+
+# moveit_resources_panda_moveit_config のSRDFが定義する"ready"姿勢
+# (group_state group="panda_arm" name="ready")。run_cube失敗時のクリーンアップで
+# アームをキューブ列から退避させるためのホーム姿勢として使う。
+HOME_JOINT_POSITIONS: List[float] = [0.0, -0.785, 0.0, -2.356, 0.0, 1.571, 0.785]

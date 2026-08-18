@@ -12,6 +12,10 @@ from panda_sorter.sequencer import SortReport, cube_actions
 
 CUBE_SIZE = 0.05
 GRIPPER_WAIT_TIMEOUT_S = 15.0
+# moveのリトライ回数(初回失敗後に追加で試みる回数)。Task 5でOMPLの一過性
+# プランニング失敗がリトライ1回(計2回試行)では3個連続実行時に吸収しきれない
+# ことが実測されているため、Task 6で2(計3回試行)に増やした。
+MOVE_RETRIES = 2
 # 目標位置への収束判定の許容誤差[rad]。GripperInterface自身が使う
 # open/closed判定の許容誤差(open-closed差の10% = 0.004)を踏襲。
 GRIPPER_POSITION_TOLERANCE = 0.004
@@ -102,12 +106,66 @@ class SorterNode(Node):
                                             position=c['xyz'], quat_xyzw=(0, 0, 0, 1))
         self.spin_briefly(1.0)
 
-    def do_move(self, target):
+    def do_move(self, target, retries=MOVE_RETRIES, cartesian=False):
+        # OMPL(RRTConnect)は同一姿勢でも一過性のプランニング失敗を起こすことが
+        # Task 5の実機検証で複数回観測されており(退避move等)、リトライ1回では
+        # 3個連続実行時に吸収しきれないケースがあったため、リトライ回数を
+        # MOVE_RETRIES(既定2)にして呼び出し側で一元管理する。
         pos, quat = target
-        self.moveit2.move_to_pose(position=pos, quat_xyzw=quat)
-        return self.moveit2.wait_until_executed()
+        if cartesian:
+            # detach_open直後の退避move専用。実機検証(Task 6)で、開いた指が
+            # 直前に設置したキューブのcollision boxとほぼ密着した姿勢
+            # (`Found a contact between 'cube_X' and 'panda_rightfinger'`が
+            # move_groupログに実際に出力される)から真上へ抜ける必要があり、
+            # サンプリングベースのRRTConnectはこの細い通路をリトライを重ねても
+            # 安定して見つけられない(3回リトライしても3/3失敗を実機で確認)ことが
+            # 判明した。この区間だけは経路全体を直線移動で保証する
+            # computeCartesianPath(cartesian=True, fraction_threshold=1.0)を
+            # 先に試し、失敗した場合のみ通常のサンプリングベースmoveにフォール
+            # バックする。
+            self.moveit2.move_to_pose(position=pos, quat_xyzw=quat,
+                                       cartesian=True, cartesian_fraction_threshold=1.0)
+            if self.moveit2.wait_until_executed():
+                return True
+            self.get_logger().warn('cartesian retreat failed, falling back to sampling planner')
+        for attempt in range(retries + 1):
+            self.moveit2.move_to_pose(position=pos, quat_xyzw=quat)
+            if self.moveit2.wait_until_executed():
+                return True
+        return False
+
+    def cleanup_after_failure(self, cube_name):
+        """run_cube失敗時のクリーンアップ: detach+グリッパー開+ホーム姿勢復帰。
+
+        attach後のmove失敗でキューブがattachされたまま残ると、後続キューブの
+        プランニングシーンを汚染し(ロボットに固着した衝突物体として扱われる)、
+        複数キューブ連続実行時に後続の失敗を誘発する。失敗時は必ず
+        「実際にattachされていたか」に関わらずdetachを試みる(detach_collision_object
+        は未attach状態でも副作用のない no-op)。ベストエフォートであり、
+        各手順の失敗はログに残すのみで後続手順は継続する。
+        """
+        self.get_logger().warn(f'cleanup after failure: cube={cube_name}')
+        self.moveit2.detach_collision_object(cube_name)
+        self.spin_briefly(0.5)
+        self.gripper.open()
+        if not self.wait_gripper(lambda: self.gripper_reached(panda_config.OPEN_GRIPPER)):
+            self.get_logger().warn(f'cleanup: gripper open timed out at {cube_name}')
+        # 失敗直後のアームは衝突ぎりぎりの姿勢にいることがあり(place直後の退避move
+        # 失敗など)、home復帰1回だけだと同じ理由で失敗し、アームが不定姿勢のまま
+        # 次のキューブ処理に入って連鎖的に失敗する(実測: cube_green失敗直後の
+        # home復帰も同じINVALID_MOTION_PLANで失敗し、続くcube_blueの最初の
+        # approach moveまで失敗した)。do_moveと同じ回数だけリトライする。
+        home_ok = False
+        for _ in range(MOVE_RETRIES + 1):
+            self.moveit2.move_to_configuration(panda_config.HOME_JOINT_POSITIONS)
+            if self.moveit2.wait_until_executed():
+                home_ok = True
+                break
+        if not home_ok:
+            self.get_logger().warn(f'cleanup: home move failed at {cube_name}')
 
     def run_cube(self, cube, tray_xyz):
+        prev_kind = None
         for act in cube_actions(cube['name'], tuple(cube['xyz']), tuple(tray_xyz)):
             self.get_logger().info(f'action: {act.kind} cube={act.cube}')
             if act.kind == 'open':
@@ -115,12 +173,14 @@ class SorterNode(Node):
                 if not self.wait_gripper(
                         lambda: self.gripper_reached(panda_config.OPEN_GRIPPER)):
                     self.get_logger().warn(f'gripper open timed out at {act.cube}')
+                    self.cleanup_after_failure(act.cube)
                     return False
             elif act.kind == 'close_attach':
                 self.gripper.close()
                 if not self.wait_gripper(
                         lambda: self.gripper_reached(panda_config.CLOSED_GRIPPER)):
                     self.get_logger().warn(f'gripper close timed out at {act.cube}')
+                    self.cleanup_after_failure(act.cube)
                     return False
                 self.moveit2.attach_collision_object(
                     act.cube, touch_links=panda_config.TOUCH_LINKS, weight=0.0)
@@ -131,14 +191,42 @@ class SorterNode(Node):
                 if not self.wait_gripper(
                         lambda: self.gripper_reached(panda_config.OPEN_GRIPPER)):
                     self.get_logger().warn(f'gripper open timed out at {act.cube}')
+                    self.cleanup_after_failure(act.cube)
                     return False
                 self.spin_briefly(0.5)
             else:  # move
-                ok = self.do_move(act.target) or self.do_move(act.target)  # リトライ1回
-                if not ok:
-                    self.get_logger().warn(f'move failed twice at {act.cube}')
+                # detach_openの直後のmove(退避move)だけはcartesian経路を使う。
+                # 理由はdo_move()のコメント参照。
+                is_retreat = prev_kind == 'detach_open'
+                if not self.do_move(act.target, cartesian=is_retreat):
+                    self.get_logger().warn(
+                        f'move failed after {MOVE_RETRIES} retries at {act.cube}')
+                    self.cleanup_after_failure(act.cube)
                     return False
+            prev_kind = act.kind
         return True
+
+
+def write_report(scene, summary, outdir='~/ros2_ws/sorter_report'):
+    """`report.md`(sorted_count/skipped/各キューブ目標トレイ座標)を書き出す。
+
+    attach/detach方式ではプランニングシーン上の最終キューブ座標=detach時の
+    設置座標なので、「実行した設置座標が正解表どおりか」を記録する
+    (move成功=設置座標到達の根拠は`wait_until_executed()`の成功、
+    `run_cube`が`True`を返したキューブは`detach_open`まで完走している)。
+    """
+    import os
+    outdir = os.path.expanduser(outdir)
+    os.makedirs(outdir, exist_ok=True)
+    lines = ['# 仕分けレポート', '',
+             f"仕分け成功: {summary['sorted_count']}/{summary['total']}",
+             f"スキップ: {summary['skipped'] or 'なし'}", '',
+             '| キューブ | 色 | 目標トレイ座標 | 判定基準 |', '|---|---|---|---|']
+    for c in scene['cubes']:
+        tray = scene['trays'][c['color']]
+        lines.append(f"| {c['name']} | {c['color']} | {tray} | ±{scene['tolerance_m']}m |")
+    with open(os.path.join(outdir, 'report.md'), 'w') as f:
+        f.write('\n'.join(lines) + '\n')
 
 
 def main(args=None):
@@ -159,9 +247,13 @@ def main(args=None):
         ok = node.run_cube(cube, tray_xyz)
         report.record(cube['name'], ok)
 
-    node.get_logger().info(f'sort summary: {report.summary()}')
+    summary = report.summary()
+    node.get_logger().info(
+        f"sorted {summary['sorted_count']}/{summary['total']} skipped={summary['skipped']}")
+    write_report(node.scene, summary)
 
     rclpy.shutdown()
+    raise SystemExit(0 if not summary['skipped'] else 1)
 
 
 if __name__ == '__main__':
