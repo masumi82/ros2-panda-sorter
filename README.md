@@ -83,7 +83,10 @@ rviz2
 - 判定: 3/3個を正しい色のトレイへ仕分け(スキップ0)。判定ロジック・突き合わせ結果・
   実測ログ・チューニング内容・実行しなかった経路まで、詳細は
   [docs/sorter_result.md](docs/sorter_result.md) を参照
-- エビデンス動画・スクリーンショット: (準備中)
+- エビデンス:
+  - 仕分け動画(18秒): [docs/images/evidence_sorter_run.mp4](docs/images/evidence_sorter_run.mp4)
+  - 運搬中(attach中のキューブは紫色で表示される): ![運搬中](docs/images/evidence_sorter_grasp.png)
+  - 仕分け前後: [before](docs/images/evidence_sorter_before.png) / [after](docs/images/evidence_sorter_after.png)
 
 ## リポジトリ構成
 
