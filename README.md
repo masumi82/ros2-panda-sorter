@@ -117,4 +117,5 @@ rviz2
 
 ## ライセンス
 
-MIT
+Apache-2.0(`panda_sorter/package.xml` / `setup.py` の宣言に合わせて統一。前プロジェクト
+`ros2-auto-mapper` はMITだが、本リポジトリはApache-2.0)
