@@ -8,7 +8,7 @@ source ~/ros2_ws/install/setup.bash
 export ROS_DOMAIN_ID=42
 export FASTRTPS_DEFAULT_PROFILES_FILE=$HOME/ros2_ws/fastdds_wsl.xml
 
-SCENE_FILE=${SCENE_FILE:-$HOME/persol_ws/ros/ros2-panda-sorter/config/scene.yaml}
+SCENE_FILE=${SCENE_FILE:-"$(cd "$(dirname "$0")/.." && pwd)/config/scene.yaml"}
 
 step() { echo "== $1 =="; }
 
