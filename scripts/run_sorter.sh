@@ -13,13 +13,13 @@ SCENE_FILE=${SCENE_FILE:-$HOME/persol_ws/ros/ros2-panda-sorter/config/scene.yaml
 step() { echo "== $1 =="; }
 
 step "0. 既存demo停止"
-pkill -9 -f demo.launch.py
-pkill -9 -f move_group
-pkill -9 -f ros2_control_node
-pkill -9 -f robot_state_publisher
-pkill -9 -f static_transform_publisher
-pkill -9 -f "controller_manager/spawner"
-pkill -9 -f rviz2
+pkill -9 -f "demo.launch.p[y]"
+pkill -9 -f "move_grou[p]"
+pkill -9 -f "ros2_control_nod[e]"
+pkill -9 -f "robot_state_publishe[r]"
+pkill -9 -f "static_transform_publishe[r]"
+pkill -9 -f "controller_manager/spawne[r]"
+pkill -9 -f "rviz[2]"
 sleep 4
 
 step "1. demo.launch.py起動"
