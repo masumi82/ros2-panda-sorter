@@ -1,0 +1,13 @@
+# 単位[m]。Pandaベースリンク(panda_link0)原点基準。テーブル面 z=0(アームと同じ台の上)
+table:
+  center: [0.5, 0.0, -0.05]   # 天板の箱の中心(厚み0.1の箱を面がz=0になるよう配置)
+  size:   [0.6, 1.2, 0.1]
+cubes:                        # 5cm角。テーブル面上(中心z=0.025)
+  - {name: cube_red,   color: red,   xyz: [0.45,  0.15, 0.025]}
+  - {name: cube_green, color: green, xyz: [0.50,  0.00, 0.025]}
+  - {name: cube_blue,  color: blue,  xyz: [0.45, -0.15, 0.025]}
+trays:                        # 各色の設置目標(キューブ中心の最終位置)
+  red:   [0.30,  0.45, 0.025]
+  green: [0.40,  0.45, 0.025]
+  blue:  [0.50,  0.45, 0.025]
+tolerance_m: 0.02
