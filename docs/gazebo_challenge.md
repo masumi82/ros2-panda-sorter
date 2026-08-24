@@ -136,8 +136,8 @@ ros2 launch gazebo/launch/gazebo_grasp.launch.py
 (`gazebo/scripts/panda_fk_ik.py`)。joint1/3/5/7を固定してXZ平面内3自由度問題に
 単純化し、`scipy.optimize.minimize`(Nelder-Mead)でjoint2/4/6を目標のhand位置
 +真下姿勢に数値最適化。ready姿勢(`[0,-0.785,0,-2.356,0,1.571,0.785]`)で
-FK結果(0.307, 0, 0.590)が実機TF実測値(0.307, -0.0000, 0.5874)と一致することで
-FKモデルを検証済み。
+FK結果(0.307, 0, 0.590)が実機TF実測値(0.307, -0.0000, 0.5874)と約3mm差(許容範囲)で
+整合することでFKモデルを検証済み。
 
 これによりプリグラスプ(手先z=0.628)・グラスプ(手先z=0.528)姿勢を計算し、
 `FollowJointTrajectory`アクションで送ると**TF実測との誤差はゼロ**

@@ -3,7 +3,7 @@
 
 MoveIt2(move_group)をGazebo側に構築する時間が無いため(挑戦枠のタイムボックス制約)、
 joint1=joint3=joint5=0に固定してXZ平面内の平面3リンク問題に単純化し、
-joint2,4,6の3変数を数値最適化(scipyなし・単純勾配降下)でtarget位置+
+joint2,4,6の3変数を数値最適化(scipy.optimize.minimize / Nelder-Mead)でtarget位置+
 真下向き姿勢に合わせる。joint7は位置に影響しない(回転軸と並進軸が一致するため)。
 
 これは正式なIKソルバーではなく、このタスク限定の割り切った近似。
@@ -70,7 +70,7 @@ def fingertip_pos(joint_angles):
 
 def solve_j2_j4_j6(target_x, target_z, j1=0.0, j3=0.0, j5=0.0, j7=0.785398163397,
                     init=(-0.785, -2.356, 1.571)):
-    """joint2,4,6を数値最適化(有限差分の勾配降下)でtarget(x,z)に近づける。
+    """joint2,4,6を数値最適化(Nelder-Mead。勾配降下は収束せず切替)でtarget(x,z)に近づける。
     目標: 手先(hand原点)がtarget_x, target_zに来て、かつ真下(-z)を向く。
     """
     theta = np.array(init, dtype=float)
