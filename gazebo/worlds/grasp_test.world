@@ -1,0 +1,120 @@
+<?xml version="1.0" ?>
+<sdf version="1.6">
+  <world name="grasp_test">
+    <physics type="ode">
+      <max_step_size>0.001</max_step_size>
+      <real_time_factor>1</real_time_factor>
+      <real_time_update_rate>1000</real_time_update_rate>
+      <ode>
+        <solver>
+          <type>quick</type>
+          <iters>150</iters>
+          <sor>1.0</sor>
+        </solver>
+        <constraints>
+          <cfm>0.0</cfm>
+          <erp>0.2</erp>
+          <contact_max_correcting_vel>100</contact_max_correcting_vel>
+          <contact_surface_layer>0.001</contact_surface_layer>
+        </constraints>
+      </ode>
+    </physics>
+
+    <include>
+      <uri>model://sun</uri>
+    </include>
+    <include>
+      <uri>model://ground_plane</uri>
+    </include>
+
+    <!-- 全モデルの姿勢を/model_statesトピック(gazebo_msgs/ModelStates)で取得するための
+         ワールドプラグイン。cube単体へのlibgazebo_ros_p3d.soは実機ROS環境で確認できず
+         (docs/gazebo_challenge.md参照)、こちらに切り替えた。 -->
+    <plugin name="gazebo_ros_state" filename="libgazebo_ros_state.so">
+      <ros>
+        <namespace>/gazebo</namespace>
+      </ros>
+      <update_rate>30.0</update_rate>
+    </plugin>
+
+    <!-- 作業台(固定・厚み5cm、上面がz=0.4になるように調整) -->
+    <model name="table">
+      <static>true</static>
+      <pose>0.5 0 0.2 0 0 0</pose>
+      <link name="table_link">
+        <collision name="collision">
+          <geometry>
+            <box><size>0.6 0.6 0.4</size></box>
+          </geometry>
+          <surface>
+            <friction>
+              <ode><mu>1.0</mu><mu2>1.0</mu2></ode>
+            </friction>
+          </surface>
+        </collision>
+        <visual name="visual">
+          <geometry>
+            <box><size>0.6 0.6 0.4</size></box>
+          </geometry>
+          <material>
+            <ambient>0.6 0.5 0.4 1</ambient>
+            <diffuse>0.6 0.5 0.4 1</diffuse>
+          </material>
+        </visual>
+      </link>
+    </model>
+
+    <!-- 把持対象キューブ: 5cm角、質量0.05kg -->
+    <!-- allow_auto_disable=false: ODEはテーブル上で静止した物体を一定時間後に
+         「スリープ」させ、以降の接触計算をスキップすることがある
+         (gz model -i cubeで enabled: false を実際に確認した。docs/gazebo_challenge.md参照)。
+         これが原因でグリッパーを完全に閉じてもキューブに接触判定が出なかったため無効化する。 -->
+    <model name="cube">
+      <pose>0.45 0 0.425 0 0 0</pose>
+      <allow_auto_disable>false</allow_auto_disable>
+      <link name="cube_link">
+        <inertial>
+          <mass>0.05</mass>
+          <inertia>
+            <ixx>2.083e-05</ixx><ixy>0</ixy><ixz>0</ixz>
+            <iyy>2.083e-05</iyy><iyz>0</iyz>
+            <izz>2.083e-05</izz>
+          </inertia>
+        </inertial>
+        <collision name="collision">
+          <geometry>
+            <box><size>0.05 0.05 0.05</size></box>
+          </geometry>
+          <surface>
+            <friction>
+              <ode><mu>2.0</mu><mu2>2.0</mu2></ode>
+            </friction>
+            <contact>
+              <ode><kp>1000000.0</kp><kd>1.0</kd><min_depth>0.0005</min_depth></ode>
+            </contact>
+          </surface>
+        </collision>
+        <visual name="visual">
+          <geometry>
+            <box><size>0.05 0.05 0.05</size></box>
+          </geometry>
+          <material>
+            <ambient>0.8 0.1 0.1 1</ambient>
+            <diffuse>0.8 0.1 0.1 1</diffuse>
+          </material>
+        </visual>
+        <!-- キューブのワールド座標(特にz)をトピックで取得するための地面基準センサ -->
+        <plugin name="cube_p3d" filename="libgazebo_ros_p3d.so">
+          <ros>
+            <namespace>/cube</namespace>
+            <remapping>odom:=pose</remapping>
+          </ros>
+          <body_name>cube_link</body_name>
+          <frame_name>world</frame_name>
+          <update_rate>30.0</update_rate>
+        </plugin>
+      </link>
+    </model>
+
+  </world>
+</sdf>
