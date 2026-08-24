@@ -1,0 +1,408 @@
+<?xml version="1.0" ?>
+<!--
+  Gazebo Classic用 Panda オーバーレイURDF(挑戦枠 Task 8)。
+
+  ベースは moveit_resources_panda_description の panda.urdf
+  (/opt/ros/humble/share/moveit_resources_panda_description/urdf/panda.urdf)。
+  そのファイルには <inertial> が一切無く(ステージ1はmock_componentsで物理演算をしないため
+  質量情報が不要だった)、Gazeboで動かすには全リンクに慣性情報を追加する必要がある。
+  実測値ではなく公開されているFranka Emika Pandaの概算質量+単純な対角慣性テンソルを
+  仮置きしている(docs/gazebo_challenge.md参照)。
+
+  xacro:include ではなく全文コピー+加筆にしている。理由: 元URDFは<inertial>挿入位置が
+  各<link>の中であり、xacroの継承/パッチ機構でリンクごとに要素を差し込むより、
+  コピーして直接編集する方が確実で分かりやすいため(このプロジェクトの既存コードは変更しない)。
+-->
+<robot name="panda" xmlns:xacro="http://www.ros.org/wiki/xacro">
+
+  <xacro:arg name="controllers_yaml" default="" />
+
+  <link name="panda_link0">
+    <visual>
+      <geometry>
+        <mesh filename="package://moveit_resources_panda_description/meshes/visual/link0.dae" />
+      </geometry>
+    </visual>
+    <collision>
+      <geometry>
+        <mesh filename="package://moveit_resources_panda_description/meshes/collision/link0.stl" />
+      </geometry>
+    </collision>
+    <inertial>
+      <mass value="3.0" />
+      <origin xyz="0 0 0.05" rpy="0 0 0" />
+      <inertia ixx="0.02" ixy="0.0" ixz="0.0" iyy="0.02" iyz="0.0" izz="0.02" />
+    </inertial>
+  </link>
+
+  <link name="panda_link1">
+    <visual>
+      <geometry>
+        <mesh filename="package://moveit_resources_panda_description/meshes/visual/link1.dae" />
+      </geometry>
+    </visual>
+    <collision>
+      <geometry>
+        <mesh filename="package://moveit_resources_panda_description/meshes/collision/link1.stl" />
+      </geometry>
+    </collision>
+    <inertial>
+      <mass value="2.7" />
+      <origin xyz="0 0 -0.1" rpy="0 0 0" />
+      <inertia ixx="0.02" ixy="0.0" ixz="0.0" iyy="0.02" iyz="0.0" izz="0.01" />
+    </inertial>
+  </link>
+  <joint name="panda_joint1" type="revolute">
+    <safety_controller k_position="100.0" k_velocity="40.0" soft_lower_limit="-2.8973" soft_upper_limit="2.8973" />
+    <origin rpy="0 0 0" xyz="0 0 0.333" />
+    <parent link="panda_link0" />
+    <child link="panda_link1" />
+    <axis xyz="0 0 1" />
+    <limit effort="87" lower="-2.9671" upper="2.9671" velocity="2.3925" />
+  </joint>
+
+  <link name="panda_link2">
+    <visual>
+      <geometry>
+        <mesh filename="package://moveit_resources_panda_description/meshes/visual/link2.dae" />
+      </geometry>
+    </visual>
+    <collision>
+      <geometry>
+        <mesh filename="package://moveit_resources_panda_description/meshes/collision/link2.stl" />
+      </geometry>
+    </collision>
+    <inertial>
+      <mass value="2.4" />
+      <origin xyz="0 -0.05 0" rpy="0 0 0" />
+      <inertia ixx="0.02" ixy="0.0" ixz="0.0" iyy="0.01" iyz="0.0" izz="0.02" />
+    </inertial>
+  </link>
+  <joint name="panda_joint2" type="revolute">
+    <safety_controller k_position="100.0" k_velocity="40.0" soft_lower_limit="-1.7628" soft_upper_limit="1.7628" />
+    <origin rpy="-1.57079632679 0 0" xyz="0 0 0" />
+    <parent link="panda_link1" />
+    <child link="panda_link2" />
+    <axis xyz="0 0 1" />
+    <limit effort="87" lower="-1.8326" upper="1.8326" velocity="2.3925" />
+  </joint>
+
+  <link name="panda_link3">
+    <visual>
+      <geometry>
+        <mesh filename="package://moveit_resources_panda_description/meshes/visual/link3.dae" />
+      </geometry>
+    </visual>
+    <collision>
+      <geometry>
+        <mesh filename="package://moveit_resources_panda_description/meshes/collision/link3.stl" />
+      </geometry>
+    </collision>
+    <inertial>
+      <mass value="2.6" />
+      <origin xyz="0.04 0 -0.05" rpy="0 0 0" />
+      <inertia ixx="0.02" ixy="0.0" ixz="0.0" iyy="0.02" iyz="0.0" izz="0.01" />
+    </inertial>
+  </link>
+  <joint name="panda_joint3" type="revolute">
+    <safety_controller k_position="100.0" k_velocity="40.0" soft_lower_limit="-2.8973" soft_upper_limit="2.8973" />
+    <origin rpy="1.57079632679 0 0" xyz="0 -0.316 0" />
+    <parent link="panda_link2" />
+    <child link="panda_link3" />
+    <axis xyz="0 0 1" />
+    <limit effort="87" lower="-2.9671" upper="2.9671" velocity="2.3925" />
+  </joint>
+
+  <link name="panda_link4">
+    <visual>
+      <geometry>
+        <mesh filename="package://moveit_resources_panda_description/meshes/visual/link4.dae" />
+      </geometry>
+    </visual>
+    <collision>
+      <geometry>
+        <mesh filename="package://moveit_resources_panda_description/meshes/collision/link4.stl" />
+      </geometry>
+    </collision>
+    <inertial>
+      <mass value="2.6" />
+      <origin xyz="-0.04 0.05 0" rpy="0 0 0" />
+      <inertia ixx="0.02" ixy="0.0" ixz="0.0" iyy="0.02" iyz="0.0" izz="0.01" />
+    </inertial>
+  </link>
+  <joint name="panda_joint4" type="revolute">
+    <safety_controller k_position="100.0" k_velocity="40.0" soft_lower_limit="-3.0718" soft_upper_limit="0.0175" />
+    <origin rpy="1.57079632679 0 0" xyz="0.0825 0 0" />
+    <parent link="panda_link3" />
+    <child link="panda_link4" />
+    <axis xyz="0 0 1" />
+    <limit effort="87" lower="-3.1416" upper="0.0873" velocity="2.3925" />
+  </joint>
+
+  <link name="panda_link5">
+    <visual>
+      <geometry>
+        <mesh filename="package://moveit_resources_panda_description/meshes/visual/link5.dae" />
+      </geometry>
+    </visual>
+    <collision>
+      <geometry>
+        <mesh filename="package://moveit_resources_panda_description/meshes/collision/link5.stl" />
+      </geometry>
+    </collision>
+    <inertial>
+      <mass value="3.2" />
+      <origin xyz="0 0 -0.15" rpy="0 0 0" />
+      <inertia ixx="0.03" ixy="0.0" ixz="0.0" iyy="0.03" iyz="0.0" izz="0.01" />
+    </inertial>
+  </link>
+  <joint name="panda_joint5" type="revolute">
+    <safety_controller k_position="100.0" k_velocity="40.0" soft_lower_limit="-2.8973" soft_upper_limit="2.8973" />
+    <origin rpy="-1.57079632679 0 0" xyz="-0.0825 0.384 0" />
+    <parent link="panda_link4" />
+    <child link="panda_link5" />
+    <axis xyz="0 0 1" />
+    <limit effort="12" lower="-2.9671" upper="2.9671" velocity="2.8710" />
+  </joint>
+
+  <link name="panda_link6">
+    <visual>
+      <geometry>
+        <mesh filename="package://moveit_resources_panda_description/meshes/visual/link6.dae" />
+      </geometry>
+    </visual>
+    <collision>
+      <geometry>
+        <mesh filename="package://moveit_resources_panda_description/meshes/collision/link6.stl" />
+      </geometry>
+    </collision>
+    <inertial>
+      <mass value="1.3" />
+      <origin xyz="0.06 0 0" rpy="0 0 0" />
+      <inertia ixx="0.01" ixy="0.0" ixz="0.0" iyy="0.01" iyz="0.0" izz="0.01" />
+    </inertial>
+  </link>
+  <joint name="panda_joint6" type="revolute">
+    <safety_controller k_position="100.0" k_velocity="40.0" soft_lower_limit="-0.0175" soft_upper_limit="3.7525" />
+    <origin rpy="1.57079632679 0 0" xyz="0 0 0" />
+    <parent link="panda_link5" />
+    <child link="panda_link6" />
+    <axis xyz="0 0 1" />
+    <limit effort="12" lower="-0.0873" upper="3.8223" velocity="2.8710" />
+  </joint>
+
+  <link name="panda_link7">
+    <visual>
+      <geometry>
+        <mesh filename="package://moveit_resources_panda_description/meshes/visual/link7.dae" />
+      </geometry>
+    </visual>
+    <collision>
+      <geometry>
+        <mesh filename="package://moveit_resources_panda_description/meshes/collision/link7.stl" />
+      </geometry>
+    </collision>
+    <inertial>
+      <mass value="0.5" />
+      <origin xyz="0 0 0.04" rpy="0 0 0" />
+      <inertia ixx="0.005" ixy="0.0" ixz="0.0" iyy="0.005" iyz="0.0" izz="0.005" />
+    </inertial>
+  </link>
+  <joint name="panda_joint7" type="revolute">
+    <safety_controller k_position="100.0" k_velocity="40.0" soft_lower_limit="-2.8973" soft_upper_limit="2.8973" />
+    <origin rpy="1.57079632679 0 0" xyz="0.088 0 0" />
+    <parent link="panda_link6" />
+    <child link="panda_link7" />
+    <axis xyz="0 0 1" />
+    <limit effort="12" lower="-2.9671" upper="2.9671" velocity="2.8710" />
+  </joint>
+
+  <link name="panda_link8">
+    <inertial>
+      <mass value="0.05" />
+      <inertia ixx="0.0001" ixy="0.0" ixz="0.0" iyy="0.0001" iyz="0.0" izz="0.0001" />
+    </inertial>
+  </link>
+  <joint name="panda_joint8" type="fixed">
+    <origin rpy="0 0 0" xyz="0 0 0.107" />
+    <parent link="panda_link7" />
+    <child link="panda_link8" />
+    <axis xyz="0 0 0" />
+  </joint>
+
+  <joint name="panda_hand_joint" type="fixed">
+    <parent link="panda_link8" />
+    <child link="panda_hand" />
+    <origin rpy="0 0 -0.785398163397" xyz="0 0 0" />
+  </joint>
+  <link name="panda_hand">
+    <visual>
+      <geometry>
+        <mesh filename="package://moveit_resources_panda_description/meshes/visual/hand.dae" />
+      </geometry>
+    </visual>
+    <collision>
+      <geometry>
+        <mesh filename="package://moveit_resources_panda_description/meshes/collision/hand.stl" />
+      </geometry>
+    </collision>
+    <inertial>
+      <mass value="0.73" />
+      <origin xyz="0 0 0.03" rpy="0 0 0" />
+      <inertia ixx="0.001" ixy="0.0" ixz="0.0" iyy="0.001" iyz="0.0" izz="0.001" />
+    </inertial>
+  </link>
+
+  <!--
+    フィンガーのcollisionだけmesh(finger.stl)からbox近似に差し替える。
+    finger.stlの実バウンディングボックス(finger_linkローカル座標系、実測)は
+    x:[-0.0105,0.0105] y:[0.0,0.0264] z:[0.0001,0.0538]。
+    Gazebo Classic(ODE)はSTLの薄いtrimeshどうしの衝突判定が非常に不安定で、
+    このプロジェクトでも「グリッパーを完全に閉じてもキューブに一切接触しない」
+    現象が発生した(docs/gazebo_challenge.md参照)。boxプリミティブに置き換えるのは
+    Gazebo Classicでの定番の回避策。
+  -->
+  <link name="panda_leftfinger">
+    <visual>
+      <geometry>
+        <mesh filename="package://moveit_resources_panda_description/meshes/visual/finger.dae" />
+      </geometry>
+    </visual>
+    <collision>
+      <origin rpy="0 0 0" xyz="0 0.013 0.027" />
+      <geometry>
+        <box size="0.021 0.026 0.054" />
+      </geometry>
+    </collision>
+    <inertial>
+      <mass value="0.1" />
+      <inertia ixx="0.0001" ixy="0.0" ixz="0.0" iyy="0.0001" iyz="0.0" izz="0.0001" />
+    </inertial>
+  </link>
+  <link name="panda_rightfinger">
+    <visual>
+      <origin rpy="0 0 3.14159265359" xyz="0 0 0" />
+      <geometry>
+        <mesh filename="package://moveit_resources_panda_description/meshes/visual/finger.dae" />
+      </geometry>
+    </visual>
+    <collision>
+      <origin rpy="0 0 0" xyz="0 -0.013 0.027" />
+      <geometry>
+        <box size="0.021 0.026 0.054" />
+      </geometry>
+    </collision>
+    <inertial>
+      <mass value="0.1" />
+      <inertia ixx="0.0001" ixy="0.0" ixz="0.0" iyy="0.0001" iyz="0.0" izz="0.0001" />
+    </inertial>
+  </link>
+  <joint name="panda_finger_joint1" type="prismatic">
+    <parent link="panda_hand" />
+    <child link="panda_leftfinger" />
+    <origin rpy="0 0 0" xyz="0 0 0.0584" />
+    <axis xyz="0 1 0" />
+    <limit effort="20" lower="0.0" upper="0.04" velocity="0.2" />
+  </joint>
+  <joint name="panda_finger_joint2" type="prismatic">
+    <parent link="panda_hand" />
+    <child link="panda_rightfinger" />
+    <origin rpy="0 0 0" xyz="0 0 0.0584" />
+    <axis xyz="0 -1 0" />
+    <limit effort="20" lower="0.0" upper="0.04" velocity="0.2" />
+    <mimic joint="panda_finger_joint1" />
+  </joint>
+
+  <!-- 世界に固定するための仮想ジョイント(Gazebo spawnはfree-flying baseだと転倒するため) -->
+  <link name="world" />
+  <joint name="world_to_panda_link0" type="fixed">
+    <parent link="world" />
+    <child link="panda_link0" />
+    <origin xyz="0 0 0" rpy="0 0 0" />
+  </joint>
+
+  <!-- 指の摩擦を上げる(グリップ力確保。摩擦がデフォルトのままだと掴んでも滑って落ちる) -->
+  <gazebo reference="panda_leftfinger">
+    <mu1>2.0</mu1>
+    <mu2>2.0</mu2>
+    <kp>1000000.0</kp>
+    <kd>1.0</kd>
+    <selfCollide>true</selfCollide>
+  </gazebo>
+  <gazebo reference="panda_rightfinger">
+    <mu1>2.0</mu1>
+    <mu2>2.0</mu2>
+    <kp>1000000.0</kp>
+    <kd>1.0</kd>
+    <selfCollide>true</selfCollide>
+  </gazebo>
+
+  <ros2_control name="GazeboSystem" type="system">
+    <hardware>
+      <plugin>gazebo_ros2_control/GazeboSystem</plugin>
+    </hardware>
+    <joint name="panda_joint1">
+      <command_interface name="position" />
+      <state_interface name="position"><param name="initial_value">0.0</param></state_interface>
+      <state_interface name="velocity" />
+      <state_interface name="effort" />
+    </joint>
+    <joint name="panda_joint2">
+      <command_interface name="position" />
+      <state_interface name="position"><param name="initial_value">-0.785</param></state_interface>
+      <state_interface name="velocity" />
+      <state_interface name="effort" />
+    </joint>
+    <joint name="panda_joint3">
+      <command_interface name="position" />
+      <state_interface name="position"><param name="initial_value">0.0</param></state_interface>
+      <state_interface name="velocity" />
+      <state_interface name="effort" />
+    </joint>
+    <joint name="panda_joint4">
+      <command_interface name="position" />
+      <state_interface name="position"><param name="initial_value">-2.356</param></state_interface>
+      <state_interface name="velocity" />
+      <state_interface name="effort" />
+    </joint>
+    <joint name="panda_joint5">
+      <command_interface name="position" />
+      <state_interface name="position"><param name="initial_value">0.0</param></state_interface>
+      <state_interface name="velocity" />
+      <state_interface name="effort" />
+    </joint>
+    <joint name="panda_joint6">
+      <command_interface name="position" />
+      <state_interface name="position"><param name="initial_value">1.571</param></state_interface>
+      <state_interface name="velocity" />
+      <state_interface name="effort" />
+    </joint>
+    <joint name="panda_joint7">
+      <command_interface name="position" />
+      <state_interface name="position"><param name="initial_value">0.785</param></state_interface>
+      <state_interface name="velocity" />
+      <state_interface name="effort" />
+    </joint>
+    <joint name="panda_finger_joint1">
+      <command_interface name="position" />
+      <state_interface name="position"><param name="initial_value">0.04</param></state_interface>
+      <state_interface name="velocity" />
+      <state_interface name="effort" />
+    </joint>
+    <joint name="panda_finger_joint2">
+      <param name="mimic">panda_finger_joint1</param>
+      <param name="multiplier">1</param>
+      <command_interface name="position" />
+      <state_interface name="position"><param name="initial_value">0.04</param></state_interface>
+      <state_interface name="velocity" />
+      <state_interface name="effort" />
+    </joint>
+  </ros2_control>
+
+  <gazebo>
+    <plugin filename="libgazebo_ros2_control.so" name="gazebo_ros2_control">
+      <parameters>$(arg controllers_yaml)</parameters>
+    </plugin>
+  </gazebo>
+
+</robot>
